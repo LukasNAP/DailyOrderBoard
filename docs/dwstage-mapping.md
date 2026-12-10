@@ -75,3 +75,29 @@ Rules confirmed:
   lines (`PBDRSH = Y`) and lines received on or before the order date are left
   out**: for this item that removes 28 drop-ship lines and 2 with receipts
   11 and 24 days before the order, taking 74 receipts to 44.
+
+## Vendor lead time and the simulation check (December 10, 2026)
+
+Paragon Films (500627), same receipt rules: 7,753 receipts across all
+warehouses averaging 13.0 days, and 514 at warehouse 27 averaging 15.1. Only
+the all-warehouses figure reproduces the board's blend: 44/48 × 14.02 +
+4/48 × 13.05 = **13.94 days, spread 10.72** (board 13.9 and 10.8). So the
+vendor history is the vendor across every warehouse. (The deck's "about 12.6"
+is likely a rounded or slightly differently filtered figure.)
+
+Simulation for TL20578000/27, 600 trials, run 200 times with different seeds,
+median of the runs:
+
+| Percentile | Deck | Lead rounded to nearest week | Lead rounded up |
+|---|---|---|---|
+| 50th | 480 | 400 | 480 |
+| 80th | 1,000 | 880 | 1,000 |
+| 90th | 1,520 | 1,400 | 1,600 |
+| **95th (reorder point)** | **1,880** | **1,840** (runs range 1,680 to 1,960) | 2,000 |
+| 99th | 2,320 | 2,600 | 2,800 |
+
+The method reproduces the deck's reorder point within the simulation's own
+run-to-run variation, but neither rounding rule matches every percentile, so
+the exact sampling detail (rounding, and how weeks are drawn within a trial)
+needs Stewart's code. `engine.simulated_reorder_point()` follows the deck:
+nearest week, at least 1, plus review weeks.

@@ -20,7 +20,7 @@ python3 validate.py rows.json
 | Status (Order now, OK, Above stop-buying) | 684 of 688 |
 | Rounded order quantity | 683 of 688 |
 | Reorder point, Smooth items | 230 of 249 within 0.5%, 239 within 2% |
-| Reorder point, other patterns | simulation written from Stewart's deck; **not yet validated** (needs 52 weeks of history and receipt times) |
+| Reorder point, other patterns | simulation from Stewart's deck; on his worked example it gives 1,840 against his 1,880, inside its own run-to-run range (1,680 to 1,960). Exact match needs his code. |
 
 The few rounded-quantity differences are most likely order multiples or
 minimums the team set on the board, which live in its shared database and are
