@@ -42,7 +42,7 @@ erDiagram
         varchar PatternClass PK
         tinyint ReviewWeeks
         decimal PlaybookStopDays
-        decimal ServiceZ
+        decimal ServiceLevel
         decimal FixedOrderWeeks
     }
     calc_Run {
