@@ -107,12 +107,18 @@ nearest week, at least 1, plus review weeks.
 Tested against the owed quantities on Stewart's 12:32 PM board (`owePast` +
 `oweIn` + `oweLater`). Best rule so far:
 
-- **Order types `O` (regular) and `B` (blanket).** Leave out `Q` (quote),
-  `R` (return, negative quantities), `I`, `M`, `F`.
-- **Line status 1, 2 or 9.** 1 = entered, 2 = pick slip printed,
-  3 = shipped but not invoiced, 4 = invoiced (3 and 4 left out, as Stewart's
-  session says "orders already shipped or invoiced are left out"). The meaning
-  of 9 is still to confirm.
+- **Order types `O` (regular) and `B` (back order).** Leave out `Q` (quote),
+  `R` (return or credit, negative quantities), `I` (invoice only), `M` (master
+  or blanket; releases are made against it) and `F` (future, not due yet).
+- **Line status 1, 2 or 9.** Confirmed meanings (December 10, from a check of
+  DWStage open orders): 1 = ready for pick slip, 2 = pick slip printed,
+  3 = ready for invoice (shipped), 4 = invoiced and waiting for the overnight
+  move to history, 9 = not released for picking. On regular orders, 9 means
+  held (all but one carry a line hold code in `ODOHLD`, commonly RP, IV, PM,
+  RG, LE, GM, CR); on back orders it is their normal resting state, waiting on
+  stock or the requested ship date. Both are still owed, so 9 counts; 3 and 4
+  are shipped, so they don't. Held orders are `OHORST = '9'` with a non-blank
+  `ODOHLD` on at least one line.
 - **Drop-ship lines (`ODDRSH = Y`) left out.** Lines with a blank drop-ship
   flag are non-item lines with no quantity.
 - **Owed quantity = `ODQTSH` + `ODBOQT`.**
