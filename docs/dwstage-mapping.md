@@ -35,10 +35,10 @@ what `IBOHQ1` and `IBPOQ1` show now.
 | Open purchase order lines | `PODET` (41,760) | `PDCONO`, `PDORID`, `PDLNSQ` | `PDITNO`, `PDWHID`, `PDVNNO`, `PDORQT` ordered, `PDQRCD` received, open = ordered minus received, `ZPDORDT` order date, `ZPDDUDT` due date, `ZPDLRDT` last receipt, `PDLNST` line status (`O` open), `PDDRSH` drop-ship, `PDSOCD` special order, `PDCAVC` cost. |
 | Open purchase order headers | `POHED` (21,570) | `PHCONO`, `PHORID` | `PHBUYR` buyer code, `PHVNNO` vendor, `PHOUSR` entered by, `PHAPCD` approval code, `PHDRSH` drop-ship. |
 | Closed purchase orders (lead time history) | `PHDET` (1.71 million) / `PHHED` (812,315) | `PBCONO`, `PBORID`, `PBLNSQ` | Same layout as `PODET`/`POHED` with `PB`/`PA` prefixes. `ZPBLRDT` last receipt minus order date gives lead time. `PABUYR` buyer. |
-| Sales history (shipments) | `HSDET` (12.1 million) / `HSHED` (2.86 million) | `OBCONO`, `OBORNO`, `OBORGN`, `OBHSSQ` | `OBITNO`, `OBWHID`, `OBQTSH` quantity shipped, `OBCSNO` customer, `OBDRSH` drop-ship, `ZOBIVDT` invoice date. Ship date to be confirmed. |
+| Sales history (shipments) | `HSDET` (12.1 million) / `HSHED` (2.86 million) | `OBCONO`, `OBORNO`, `OBORGN`, `OBHSSQ` | `OBITNO`, `OBWHID`, `OBQTSH` quantity shipped, `OBCSNO` customer, `OBDRSH` drop-ship, `ZOBIVDT` invoice date. **Confirmed:** the board's weekly demand is `OBQTSH` grouped by `ZOBIVDT` into Monday-to-Sunday weeks (all 8 selling weeks of TL20578000/27 match its chart; an order shipped Oct 8 and invoiced Oct 12 counts in the week of Oct 12). `HSHED` joins on `OAHSSQ = OBHSSQ` and carries entered, pick, ship-confirm, invoice and requested dates. |
 | Open sales orders | `ORDET` / `ORHED` | | Shipped but not yet invoiced lines may live here. To check. |
 | Vendors | `VENDR` (24,170) | `PVVNNO` | `PVVNNM` name, `PVLDTM` vendor lead time, `PVMOVL` minimum order value, `PVBUYR` buyer, `PVEMPO` email. |
-| Column descriptions | `dw_TableDescriptions` (3,728) | | Not yet read. |
+| Table descriptions | `dw_TableDescriptions` (3,728) | `Table_Name` | One description per A+ table (`Database`, `Schema`, `Table_Name`, `Table_Type`, `Description`, `SourceApplication`, `DateControlCol`, `LastUpdate`). No column descriptions. |
 
 Not used: `IAHST` and `IAHST_ADJUSTMENTS` (inventory transactions), and the
 older `DW_ITDMD_*`/`DW_ITMSA_*` tables, last refreshed in 2025. `dw_CustItemSalesInfo`
@@ -46,7 +46,14 @@ older `DW_ITDMD_*`/`DW_ITMSA_*` tables, last refreshed in 2025. `dw_CustItemSale
 
 ## Open questions
 
-1. Which date counts a week of shipments: invoice date, or a ship date on `HSHED`?
+1. ~~Which date counts a week of shipments?~~ Invoice date (confirmed).
 2. Do shipped-but-not-invoiced lines in `ORDET` need adding to `HSDET`?
 3. The board's "next due" was blank today although 40 rolls are still due on
    PO 829303. It may only count lines with nothing received yet.
+
+## Lead time check (TL20578000, warehouse 27)
+
+DWStage `PHDET`, since 2023, at least 90% received: 74 receipts, average
+13.9 days (the board's lead time is 13.9), shortest -24 days, longest 53.
+Stewart's deck says 44 receipts, 1 to 52 days. The difference is probably
+drop-ship lines and impossible dates; `sql/discovery/03` checks.
