@@ -1,0 +1,9 @@
+# Board data is company data (items, vendors, costs, customers). Keep it out of the repository.
+data/
+*.json
+!package.json
+__pycache__/
+*.pyc
+.env
+.env.*
+.venv/
