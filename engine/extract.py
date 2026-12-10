@@ -4,7 +4,7 @@ import csv
 from collections import defaultdict
 from datetime import date, timedelta
 
-SECTIONS = ("SelItem", "BalItem", "WkItem", "RcItem", "VrVendor", "OpCompany")
+SECTIONS = ("SelItem", "BalItem", "WkItem", "RcItem", "VrVendor", "OpCompany", "CoItem", "CodeOrderType")
 
 
 def read_sections(path):

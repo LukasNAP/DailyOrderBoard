@@ -3,7 +3,7 @@
 --
 -- Run against DWStage on SQL03 with Results to File (Ctrl+Shift+F, then F5),
 -- comma delimited with headers. Expect a few minutes and a file of a few MB.
--- It returns six result sets, each starting with a uniquely named first column.
+-- It returns eight result sets, each starting with a uniquely named first column.
 
 USE DWStage;
 SET NOCOUNT ON;
@@ -105,3 +105,28 @@ FROM dbo.PODET d
 JOIN dbo.POHED h ON h.PHCONO = d.PDCONO AND h.PHORID = d.PDORID
 JOIN #items i ON i.Item = d.PDITNO
 ORDER BY d.PDITNO, d.PDWHID, d.ZPDDUDT;
+
+-- 7. Open customer order lines for those items (Stewart's due-date rule for
+--    allocated and backordered stock). On an open order, ODQTSH is the quantity
+--    set to ship and ODBOQT the backordered quantity. Due date from ODDUCC/ODDUDT.
+SELECT RTRIM(d.ODITNO) AS CoItem, d.ODWHID AS Wh, d.ODCONO AS Company, RTRIM(d.ODORNO) AS OrderNo,
+       d.ODORGN AS Gen, d.ODORSQ AS Seq, d.ODCSNO AS Customer, d.ODORTP AS OrderType, d.ODORST AS LineStatus,
+       h.OHORST AS OrderStatus, d.ODDRSH AS DropShip,
+       d.ODQTOR AS Ordered, d.ODQTSH AS ToShip, d.ODBOQT AS Backordered,
+       CASE WHEN d.ODDUDT > 0 THEN DATEFROMPARTS(CAST(d.ODDUCC * 100 + d.ODDUDT / 10000 AS int),
+                                                 CAST((d.ODDUDT / 100) % 100 AS int), CAST(d.ODDUDT % 100 AS int)) END AS DueDate,
+       h.ZOHETDT AS Entered, h.ZOHRSDT AS RequestedShip, h.ZOHPPDT AS PickSlipPrinted
+FROM dbo.ORDET d
+JOIN dbo.ORHED h ON h.OHCONO = d.ODCONO AND h.OHORNO = d.ODORNO AND h.OHORGN = d.ODORGN
+JOIN #items i ON i.Item = d.ODITNO
+ORDER BY d.ODITNO, d.ODWHID, DueDate;
+
+-- 8. The order type and status codes in use across all open orders, to read
+--    which mean quotes, drop ships, and shipped or invoiced.
+SELECT d.ODORTP AS CodeOrderType, d.ODORST AS LineStatus, h.OHORST AS OrderStatus,
+       d.ODDRSH AS DropShip, COUNT(*) AS Lines,
+       SUM(d.ODQTSH) AS ToShip, SUM(d.ODBOQT) AS Backordered
+FROM dbo.ORDET d
+JOIN dbo.ORHED h ON h.OHCONO = d.ODCONO AND h.OHORNO = d.ODORNO AND h.OHORGN = d.ODORGN
+GROUP BY d.ODORTP, d.ODORST, h.OHORST, d.ODDRSH
+ORDER BY Lines DESC;
