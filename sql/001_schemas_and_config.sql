@@ -19,13 +19,15 @@ CREATE SCHEMA queue;
 GO
 
 -- One row per demand pattern and rank, for example SmoothA.
--- Values seeded from the board as published on December 10, 2026.
+-- Values from Stewart's deck, Reorder_Formula_Explained_2026-12-07, slide 8.
 CREATE TABLE config.PatternRule (
     PatternClass        varchar(20)   NOT NULL PRIMARY KEY,
     ReviewWeeks         tinyint       NOT NULL,   -- 1, 2 or 4
     PlaybookStopDays    decimal(6,2)  NOT NULL,   -- Charlotte Reorder Playbook days
     StopShare           decimal(4,3)  NOT NULL,   -- share of the playbook days used, 0.85 today
-    ServiceZ            decimal(5,3)  NULL,       -- 1.645 = 95%; NULL where the rule is not the normal formula
+    Method              varchar(10)   NOT NULL,   -- formula (Smooth) or simulation (the rest)
+    ServiceLevel        decimal(4,3)  NOT NULL,   -- 0.95 = 95% chance of not running out in a cycle
+    SimulationTrials    smallint      NOT NULL DEFAULT 600,
     FixedOrderWeeks     decimal(4,1)  NULL,       -- NULL = take from lead time
     MinOrderWeeks       decimal(4,1)  NOT NULL DEFAULT 3,
     MaxOrderWeeks       decimal(4,1)  NOT NULL DEFAULT 4,
@@ -34,18 +36,18 @@ CREATE TABLE config.PatternRule (
     ChangedAt           datetime2(0)  NOT NULL DEFAULT SYSUTCDATETIME()
 );
 
-INSERT config.PatternRule (PatternClass, ReviewWeeks, PlaybookStopDays, StopShare, ServiceZ, FixedOrderWeeks) VALUES
- ('SmoothA',       1, 60, 0.85, 1.645, NULL),
- ('SmoothB',       1, 60, 0.85, 1.645, NULL),
- ('SmoothC',       2, 90, 0.85, 1.645, NULL),
- ('ErraticA',      1, 90, 0.85, NULL,  NULL),
- ('ErraticB',      1, 90, 0.85, NULL,  NULL),
- ('ErraticC',      2, 75, 0.85, NULL,  NULL),
- ('IntermittentA', 1, 90, 0.85, NULL,  NULL),
- ('IntermittentB', 2, 60, 0.85, NULL,  3),
- ('IntermittentC', 4, 45, 0.85, NULL,  2),
- ('LumpyA',        4, 45, 0.85, NULL,  2),
- ('LumpyB',        4, 30, 0.85, NULL,  2);
+INSERT config.PatternRule (PatternClass, ReviewWeeks, PlaybookStopDays, StopShare, Method, ServiceLevel, FixedOrderWeeks, MinOrderWeeks, MaxOrderWeeks) VALUES
+ ('SmoothA',       1, 60, 0.85, 'formula',    0.95, NULL, 3, 4),
+ ('SmoothB',       1, 60, 0.85, 'formula',    0.95, NULL, 3, 4),
+ ('SmoothC',       2, 90, 0.85, 'formula',    0.95, NULL, 3, 8),
+ ('ErraticA',      1, 90, 0.85, 'simulation', 0.95, NULL, 3, 4),
+ ('ErraticB',      1, 90, 0.85, 'simulation', 0.95, NULL, 3, 4),
+ ('ErraticC',      2, 75, 0.85, 'simulation', 0.95, NULL, 3, 8),
+ ('IntermittentA', 1, 90, 0.85, 'simulation', 0.95, NULL, 3, 4),
+ ('IntermittentB', 2, 60, 0.85, 'simulation', 0.90, 3,    3, 3),
+ ('IntermittentC', 4, 45, 0.85, 'simulation', 0.80, 2,    2, 2),
+ ('LumpyA',        4, 45, 0.85, 'simulation', 0.85, 2,    2, 2),
+ ('LumpyB',        4, 30, 0.85, 'simulation', 0.80, 2,    2, 2);
 
 -- Every change to a pattern rule, so a surprising suggestion can be traced to a setting.
 CREATE TABLE config.PatternRuleHistory (
@@ -68,6 +70,11 @@ CREATE TABLE config.Setting (
 
 INSERT config.Setting (Name, Value, Note) VALUES
  ('DemandHalfLifeWeeks',      '26',         'Older weeks count half as much every this many weeks'),
+ ('WeekCapTimesMedian',       '5',          'A week above this many times the median selling week is capped'),
+ ('LeadItemWeightConstant',   '4',          'Item lead time weight is n / (n + this), against the vendor''s'),
+ ('LeadDefaultDays',          '30',         'Lead time when there are fewer than 3 receipts'),
+ ('LeadDefaultSpreadDays',    '10',         'Lead time spread when there are fewer than 3 receipts'),
+ ('LeadCapDays',              '150',        'Receipts longer than this are capped'),
  ('PatternHistoryWeeks',      '52',         'Weeks of sales used to classify the pattern'),
  ('NewItemWeeks',             '26',         'Fewer weeks of sales than this makes an item New'),
  ('SubtractCommitted',        '0',          '1 = take allocated and backordered out of the position (recommended, waiting on Stewart)'),
