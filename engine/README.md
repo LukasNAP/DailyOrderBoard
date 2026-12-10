@@ -49,6 +49,12 @@ not in the published files.
 - **Urgent:** position covers fewer days than the lead time.
 - **Position:** on hand plus on order. Allocated and backordered are ignored.
 
+## Inputs from DWStage
+
+`inputs.py` computes weekly demand, its spread and the blended lead time from
+DWStage history. Checked with `check_item.py` against Stewart's worked example
+(TL20578000, warehouse 27): every figure matches.
+
 ## Open questions for Stewart
 
 1. **Answered by his deck (December 10):** non-Smooth reorder points are

@@ -51,9 +51,27 @@ older `DW_ITDMD_*`/`DW_ITMSA_*` tables, last refreshed in 2025. `dw_CustItemSale
 3. The board's "next due" was blank today although 40 rolls are still due on
    PO 829303. It may only count lines with nothing received yet.
 
-## Lead time check (TL20578000, warehouse 27)
+## Formula inputs reproduced exactly (TL20578000, warehouse 27)
 
-DWStage `PHDET`, since 2023, at least 90% received: 74 receipts, average
-13.9 days (the board's lead time is 13.9), shortest -24 days, longest 53.
-Stewart's deck says 44 receipts, 1 to 52 days. The difference is probably
-drop-ship lines and impossible dates; `sql/discovery/03` checks.
+| | Stewart's deck | DWStage, via `engine/inputs.py` |
+|---|---|---|
+| Selling weeks of 52 | 26 | 26 |
+| Median selling week, cap | 320, 1,600 | 320, 1,600 |
+| Weighted weekly demand | 192.4 | 192.4 |
+| Weekly spread | 306.8 | 306.8 |
+| Item receipts | 44 | 44 |
+| Average days, range | 14.0, 1 to 52 | 14.02, 1 to 52 |
+| Blended lead time (vendor about 12.6) | 13.9 | 13.9 |
+
+Rules confirmed:
+
+- **Demand:** `HSDET.OBQTSH`, drop-ship lines out, grouped by `ZOBIVDT` into
+  Monday-to-Sunday weeks, the 52 complete weeks before this Monday, zero
+  weeks included. Weeks capped at 5 times the median selling week. Weights
+  halve every 26 weeks counting back from the newest week. The spread is the
+  weighted population standard deviation.
+- **Lead time:** `PHDET` lines at least 90% received, since 2023, days from
+  order date (`PBORCC`/`PBORDT`, no `Z` column) to `ZPBLRDT`. **Drop-ship
+  lines (`PBDRSH = Y`) and lines received on or before the order date are left
+  out**: for this item that removes 28 drop-ship lines and 2 with receipts
+  11 and 24 days before the order, taking 74 receipts to 44.
