@@ -145,7 +145,7 @@ python3 engine/validate.py data/rows.json
 - Reorder engine rebuilt: everything downstream of the reorder point matches
   the board on 99% or more of rows. Non-Smooth reorder points are simulated;
   the method is written from Stewart's deck but not yet validated.
-- Database designed (`sql/`). The `staging` tables wait on mapping the DWStage inputs.
+- Database designed (`sql/`). DWStage inputs mapped and confirmed against the board for current stock and open orders (`docs/dwstage-mapping.md`); sales and receipt history next.
 - Waiting on Stewart: the nightly job's code and queries (on his laptop).
 - Waiting on Lynn: an irest key for the board, minimum order quantity and order
   multiple fields, line due dates, single-line cancel, and volume.

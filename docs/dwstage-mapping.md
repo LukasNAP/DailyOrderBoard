@@ -1,0 +1,52 @@
+# DWStage mapping
+
+DWStage on SQL03 (Windows sign-in). Tables are replicas of the A+ files with
+the same column names, plus `STAMP` (last change), `RowID`, `CREATED`, and
+`Z`-prefixed real `date` columns beside A+'s packed numeric dates
+(`ZPDDUDT` for `PDDUDT`, and so on). Use the `Z` dates.
+
+## Confirmed against the board (December 10, 2026)
+
+Item TL20578000, warehouse 27. The board's values match DWStage exactly:
+
+| Board field | Board value | DWStage column | Value |
+|---|---|---|---|
+| On hand | 760 | `ITBAL.IBOHQ1` | 760.000 |
+| On order | 40 | `ITBAL.IBPOQ1` | 40.000 |
+| Allocated | 0 | `ITBAL.IBAQT1` | 0.000 |
+| Backordered | 0 | `ITBAL.IBBOQ1` | 0.000 |
+| Unit cost | 59.6291 | `ITBAL.IBAVCS` (average cost) | 59.62911 |
+| A+ minimum order quantity | 0 | `ITBAL.IBMNOQ` | 0 |
+| Last PO 2026-12-02, 400 | | `PODET` PO 829303 line 10 | ordered 400, received 360 on 2026-12-07 |
+
+On December 7 the board showed 400 on hand and 400 on order. The 360 rolls
+received that day moved on hand to 760 and on order to 40, which is exactly
+what `IBOHQ1` and `IBPOQ1` show now.
+
+`IBPOQ1` excludes drop-ship purchase orders: PO 828413 (480 rolls, warehouse
+27, `PDDRSH = Y`) is open but not counted.
+
+## Tables
+
+| Need | Table | Key columns | Notes |
+|---|---|---|---|
+| Item balance per warehouse | `ITBAL` (330,543 rows) | `IBITNO`, `IBWHID` | Quantities in unit 1 (stocking unit). `IBVNNO` primary vendor, `IBABCC` ABC code, `IBFCST` planned by IM&P, `IBMNO1`/`IBMXO1` A+ min and max on hand, `IBSUSP` suspend code, `IBDRSH` drop-ship. |
+| Item master | `ITMST` (227,093) | `IMITNO` | `IMITD1`/`IMITD2` descriptions, `IMUNM1` stocking unit, `IMITCL` class, `IMSUSP` suspend (`S` = suspended), `IMVNNO` vendor. Mostly company 0. |
+| Open purchase order lines | `PODET` (41,760) | `PDCONO`, `PDORID`, `PDLNSQ` | `PDITNO`, `PDWHID`, `PDVNNO`, `PDORQT` ordered, `PDQRCD` received, open = ordered minus received, `ZPDORDT` order date, `ZPDDUDT` due date, `ZPDLRDT` last receipt, `PDLNST` line status (`O` open), `PDDRSH` drop-ship, `PDSOCD` special order, `PDCAVC` cost. |
+| Open purchase order headers | `POHED` (21,570) | `PHCONO`, `PHORID` | `PHBUYR` buyer code, `PHVNNO` vendor, `PHOUSR` entered by, `PHAPCD` approval code, `PHDRSH` drop-ship. |
+| Closed purchase orders (lead time history) | `PHDET` (1.71 million) / `PHHED` (812,315) | `PBCONO`, `PBORID`, `PBLNSQ` | Same layout as `PODET`/`POHED` with `PB`/`PA` prefixes. `ZPBLRDT` last receipt minus order date gives lead time. `PABUYR` buyer. |
+| Sales history (shipments) | `HSDET` (12.1 million) / `HSHED` (2.86 million) | `OBCONO`, `OBORNO`, `OBORGN`, `OBHSSQ` | `OBITNO`, `OBWHID`, `OBQTSH` quantity shipped, `OBCSNO` customer, `OBDRSH` drop-ship, `ZOBIVDT` invoice date. Ship date to be confirmed. |
+| Open sales orders | `ORDET` / `ORHED` | | Shipped but not yet invoiced lines may live here. To check. |
+| Vendors | `VENDR` (24,170) | `PVVNNO` | `PVVNNM` name, `PVLDTM` vendor lead time, `PVMOVL` minimum order value, `PVBUYR` buyer, `PVEMPO` email. |
+| Column descriptions | `dw_TableDescriptions` (3,728) | | Not yet read. |
+
+Not used: `IAHST` and `IAHST_ADJUSTMENTS` (inventory transactions), and the
+older `DW_ITDMD_*`/`DW_ITMSA_*` tables, last refreshed in 2025. `dw_CustItemSalesInfo`
+(1.5 million rows, refreshed daily) may be a ready-made sales summary; to check.
+
+## Open questions
+
+1. Which date counts a week of shipments: invoice date, or a ship date on `HSHED`?
+2. Do shipped-but-not-invoiced lines in `ORDET` need adding to `HSDET`?
+3. The board's "next due" was blank today although 40 rolls are still due on
+   PO 829303. It may only count lines with nothing received yet.
