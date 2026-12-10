@@ -6,12 +6,11 @@ USE DWStage;
 -- 1. What dw_TableDescriptions holds (first rows, to see its shape).
 SELECT TOP (20) * FROM dbo.dw_TableDescriptions;
 
--- 2. Descriptions for the columns the board uses, if that table carries them.
---    If this errors, paste the error: the column names come from step 1.
-SELECT *
-FROM dbo.dw_TableDescriptions
-WHERE TableName IN ('ITBAL','PODET','POHED','PHDET','HSDET','HSHED')
-ORDER BY TableName;
+-- 2. The columns of dw_TableDescriptions, so the next query can filter it correctly.
+SELECT COLUMN_NAME, DATA_TYPE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'dw_TableDescriptions'
+ORDER BY ORDINAL_POSITION;
 
 -- 3. Weekly shipments of TL20578000 at warehouse 27, last 20 weeks.
 --    Stewart's deck: about 192 rolls a week weighted, a 2,800-roll week in early September.
