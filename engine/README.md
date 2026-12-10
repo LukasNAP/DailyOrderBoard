@@ -20,7 +20,7 @@ python3 validate.py rows.json
 | Status (Order now, OK, Above stop-buying) | 684 of 688 |
 | Rounded order quantity | 683 of 688 |
 | Reorder point, Smooth items | 230 of 249 within 0.5%, 239 within 2% |
-| Reorder point, other patterns | **not reproduced** (taken from the board as an input) |
+| Reorder point, other patterns | simulation written from Stewart's deck; **not yet validated** (needs 52 weeks of history and receipt times) |
 
 The few rounded-quantity differences are most likely order multiples or
 minimums the team set on the board, which live in its shared database and are
@@ -37,7 +37,7 @@ not in the published files.
 - **Stop-buying level:** 85% of the Charlotte Reorder Playbook days (60, 90,
   75, 45 or 30 by pattern), never below the reorder point. Not rounded, so 90
   days becomes 76.5.
-- **Order size:** lead time in weeks held between 3 and 4, rounded to a tenth;
+- **Order size:** lead time in weeks held between 3 and 4 (3 and 8 for Smooth C and Erratic C), rounded to a tenth;
   fixed at 3 weeks for Intermittent B and 2 weeks for Intermittent C and Lumpy.
 - **Order-up-to level:** reorder point plus order size, capped at the
   stop-buying level, rounded up.
@@ -51,12 +51,14 @@ not in the published files.
 
 ## Open questions for Stewart
 
-1. **Reorder points for non-Smooth patterns.** They follow neither the normal
-   safety stock formula (the implied safety factor ranges from about 0.35 to
-   2.2) nor a simple percentile of recent demand. We need his code for these.
+1. **Answered by his deck (December 10):** non-Smooth reorder points are
+   simulated, 600 trials at a service level by pattern. See
+   `docs/reorder-formula.md`. `simulated_reorder_point()` implements the
+   method; matching his numbers exactly needs his code (random seed) and the
+   52-week and receipt history.
 2. **Weighted weekly demand, its spread, lead time and the pattern
-   classification** are computed upstream from 52 weeks of history that the
-   artifact does not publish, so they are inputs here, not rebuilt.
+   classification** are documented in the deck but computed upstream from
+   history the artifact does not publish, so they are still inputs here.
 
 ## What the allocated and backordered fix would change
 

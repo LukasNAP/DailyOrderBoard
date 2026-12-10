@@ -2,6 +2,15 @@
 
 ## For Stewart (emailed December 10, 2026)
 
+He replied the same day: nobody uses the board yet (December 9 orders were the
+old way of buying), the code is on his laptop, and he will look at points 1 and
+2. His deck (`docs/reorder-formula.md`) answers 3 and shows that 1 (allocated
+not subtracted) and 2 (small top-up orders from the 85% limit) are deliberate,
+backed by his back-test. Still open: whether to revisit 1 and 2, and getting
+the code (asked to email a zip without passwords). The nightly job runs only on
+his laptop, which is a single point of failure.
+
+
 1. Allocated and backordered quantities are not subtracted from the position.
    On December 10 data, subtracting them moves Order now from 310 to 344 items,
    adds 10 urgent items and about $537,000 in suggested orders.
