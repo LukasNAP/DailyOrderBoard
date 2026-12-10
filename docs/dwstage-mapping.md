@@ -101,3 +101,27 @@ run-to-run variation, but neither rounding rule matches every percentile, so
 the exact sampling detail (rounding, and how weeks are drawn within a trial)
 needs Stewart's code. `engine.simulated_reorder_point()` follows the deck:
 nearest week, at least 1, plus review weeks.
+
+## Open customer orders: which lines count as owed (December 10, 2026)
+
+Tested against the owed quantities on Stewart's 12:32 PM board (`owePast` +
+`oweIn` + `oweLater`). Best rule so far:
+
+- **Order types `O` (regular) and `B` (blanket).** Leave out `Q` (quote),
+  `R` (return, negative quantities), `I`, `M`, `F`.
+- **Line status 1, 2 or 9.** 1 = entered, 2 = pick slip printed,
+  3 = shipped but not invoiced, 4 = invoiced (3 and 4 left out, as Stewart's
+  session says "orders already shipped or invoiced are left out"). The meaning
+  of 9 is still to confirm.
+- **Drop-ship lines (`ODDRSH = Y`) left out.** Lines with a blank drop-ship
+  flag are non-item lines with no quantity.
+- **Owed quantity = `ODQTSH` + `ODBOQT`.**
+
+On the 216 item-warehouse rows both sides chose, this matches the board exactly
+on 168. The misses checked so far are timing: **DWStage updates during the
+day** (lines here have pick slips printed today), while the board's data was
+pulled this morning, so lines that shipped or were entered since then differ.
+A fair comparison needs both taken at the same time.
+
+DWStage being near real time also means the nightly job is not tied to an
+overnight load window.
